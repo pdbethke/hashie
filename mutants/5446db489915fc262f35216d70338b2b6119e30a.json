@@ -1,0 +1,708 @@
+{
+  "format": "corral-mutants-2",
+  "files": {
+    "lib/hashie/dash.rb": {
+      "parent_sha256": "17b6d47cb5750f813c4aef0b04d33204dd781f29ee50905d5dfafbd697a92274",
+      "mutants": [
+        {
+          "id": "s0/m1",
+          "span": {
+            "Start": 255,
+            "End": 255
+          },
+          "search": "      super(previous) unless frozen?",
+          "replace": "      super(previous) if frozen?"
+        },
+        {
+          "id": "s0/m2",
+          "span": {
+            "Start": 249,
+            "End": 249
+          },
+          "search": "      previous = {}.replace(self)",
+          "replace": "      previous = {}"
+        },
+        {
+          "id": "s0/m3",
+          "span": {
+            "Start": 348,
+            "End": 348
+          },
+          "search": "        _update_attributes(replacement)",
+          "replace": "        replacement.each_pair { |k, v| ::Hash.instance_method(:[]=).bind(self).call(k, v) }"
+        },
+        {
+          "id": "s0/m4",
+          "span": {
+            "Start": 255,
+            "End": 255
+          },
+          "search": "      super(previous) unless frozen?",
+          "replace": "      super(other_hash) unless frozen?"
+        },
+        {
+          "id": "s0/m5",
+          "span": {
+            "Start": 250,
+            "End": 252
+          },
+          "search": "      _replace_attributes(other_hash)\n      _assert_required_attributes_set!\n      self",
+          "replace": "      _replace_attributes(other_hash)\n      self"
+        },
+        {
+          "id": "s1/m1",
+          "span": {
+            "Start": 196,
+            "End": 200
+          },
+          "search": "    def []=(property, value)\n      _assert_property_required! property, value\n      _assert_property_exists! property\n      super\n    end",
+          "replace": "    def []=(property, value)\n      _assert_property_required! property, value\n      super\n    end"
+        },
+        {
+          "id": "s1/m2",
+          "span": {
+            "Start": 196,
+            "End": 198
+          },
+          "search": "    def []=(property, value)\n      _assert_property_required! property, value\n      _assert_property_exists! property",
+          "replace": "    def []=(property, value)\n      _assert_property_exists! property"
+        },
+        {
+          "id": "s1/m3",
+          "span": {
+            "Start": 403,
+            "End": 404
+          },
+          "search": "    def _required?(property)\n      return false unless self.class.required?(property)",
+          "replace": "    def _required?(property)\n      return false if self.class.required?(property)"
+        },
+        {
+          "id": "s1/m4",
+          "span": {
+            "Start": 327,
+            "End": 333
+          },
+          "search": "    def _update_attributes(attributes)\n      return unless attributes\n\n      attributes.each_pair do |att, value|\n        self[att] = value\n      end\n    end",
+          "replace": "    def _update_attributes(attributes)\n      return unless attributes\n\n      attributes.each_pair do |att, value|\n        store(att, value)\n      end\n    end"
+        },
+        {
+          "id": "s1/m5",
+          "span": {
+            "Start": 410,
+            "End": 410
+          },
+          "search": "      else             !!condition",
+          "replace": "      else             !condition"
+        },
+        {
+          "id": "s2/m1",
+          "span": {
+            "Start": 373,
+            "End": 373
+          },
+          "search": "      _fail_no_property_error!(property) unless self.class.property?(property)",
+          "replace": "      _fail_no_property_error!(property) unless self.class.property?(property) || property.is_a?(String)"
+        },
+        {
+          "id": "s2/m2",
+          "span": {
+            "Start": 373,
+            "End": 373
+          },
+          "search": "      _fail_no_property_error!(property) unless self.class.property?(property)",
+          "replace": "      _fail_no_property_error!(property) if self.class.property?(property) \u0026\u0026 property.nil?"
+        },
+        {
+          "id": "s2/m3",
+          "span": {
+            "Start": 65,
+            "End": 66
+          },
+          "search": "      condition = options.delete(:required)\n      if condition",
+          "replace": "      condition = options.delete(:required)\n      if condition.is_a?(Proc)"
+        },
+        {
+          "id": "s2/m4",
+          "span": {
+            "Start": 63,
+            "End": 63
+          },
+          "search": "      @subclasses.each { |klass| klass.property(property_name, options) } if defined? @subclasses",
+          "replace": "      @subclasses.each { |klass| klass.property(property_name, options.reject { |k, _| k == :required || k == :message }) } if defined? @subclasses"
+        },
+        {
+          "id": "s2/m5",
+          "span": {
+            "Start": 288,
+            "End": 290
+          },
+          "search": "    def deep_transform_keys(\u0026block)\n      _deep_transform_keys_in_object(to_h, \u0026block)\n    end",
+          "replace": "    def deep_transform_keys(\u0026block)\n      _deep_transform_keys_in_object(to_h, \u0026block).each { |k, v| Hash.instance_method(:[]=).bind(self).call(k, v) }\n      self\n    end"
+        },
+        {
+          "id": "s3/m1",
+          "span": {
+            "Start": 377,
+            "End": 378
+          },
+          "search": "      self.class.required_properties.each_key do |required_property|\n        _assert_property_set!(required_property)",
+          "replace": "      self.class.required_properties.keys.drop(1).each do |required_property|\n        _assert_property_set!(required_property)"
+        },
+        {
+          "id": "s3/m2",
+          "span": {
+            "Start": 312,
+            "End": 316
+          },
+          "search": "        end\n      end\n\n      _assert_required_attributes_set!\n    end",
+          "replace": "        end\n      end\n\n      _assert_required_attributes_set! if attributes.nil? || attributes.empty?\n    end"
+        },
+        {
+          "id": "s3/m3",
+          "span": {
+            "Start": 111,
+            "End": 111
+          },
+          "search": "      klass.instance_variable_set('@required_properties', required_properties.dup)",
+          "replace": "      klass.instance_variable_set('@required_properties', {})"
+        },
+        {
+          "id": "s3/m4",
+          "span": {
+            "Start": 108,
+            "End": 108
+          },
+          "search": "      klass.instance_variable_set('@properties', properties.dup)",
+          "replace": "      klass.instance_variable_set('@properties', properties)"
+        },
+        {
+          "id": "s3/m5",
+          "span": {
+            "Start": 378,
+            "End": 380
+          },
+          "search": "        _assert_property_set!(required_property)\n      end\n    end",
+          "replace": "        _assert_property_set!(required_property) unless key?(required_property)\n      end\n    end"
+        },
+        {
+          "id": "s4/m1",
+          "span": {
+            "Start": 162,
+            "End": 164
+          },
+          "search": "      initialize_attributes(attributes)\n      _assert_required_attributes_set!\n    end",
+          "replace": "      initialize_attributes(attributes)\n    end"
+        },
+        {
+          "id": "s4/m2",
+          "span": {
+            "Start": 162,
+            "End": 163
+          },
+          "search": "      initialize_attributes(attributes)\n      _assert_required_attributes_set!",
+          "replace": "      begin\n        initialize_attributes(attributes)\n      rescue StandardError\n        nil\n      end\n      _assert_required_attributes_set!"
+        },
+        {
+          "id": "s4/m3",
+          "span": {
+            "Start": 210,
+            "End": 210
+          },
+          "search": "        new_dash[k] = block_given? ? yield(k, self[k], v) : v",
+          "replace": "        ::Hash.instance_method(:[]=).bind(new_dash).call(k, block_given? ? yield(k, self[k], v) : v)"
+        },
+        {
+          "id": "s4/m4",
+          "span": {
+            "Start": 208,
+            "End": 209
+          },
+          "search": "      new_dash = dup\n      other_hash.each do |k, v|",
+          "replace": "      new_dash = self\n      other_hash.each do |k, v|"
+        },
+        {
+          "id": "s4/m5",
+          "span": {
+            "Start": 424,
+            "End": 424
+          },
+          "search": "          result[yield(key)] = _deep_transform_keys_in_object(value, \u0026block)",
+          "replace": "          result[key] = _deep_transform_keys_in_object(value, \u0026block)"
+        },
+        {
+          "id": "s5/m1",
+          "span": {
+            "Start": 221,
+            "End": 223
+          },
+          "search": "      other_hash.each do |k, v|\n        self[k] = block_given? ? yield(k, self[k], v) : v\n      end",
+          "replace": "      other_hash.each do |k, v|\n        store(k, block_given? ? yield(k, self[k], v) : v)\n      end"
+        },
+        {
+          "id": "s5/m2",
+          "span": {
+            "Start": 323,
+            "End": 324
+          },
+          "search": "      cleaned_attributes = attributes.compact\n      update_attributes!(cleaned_attributes)",
+          "replace": "      cleaned_attributes = attributes.compact\n      cleaned_attributes.each_pair { |k, v| store(k, v) }"
+        },
+        {
+          "id": "s5/m3",
+          "span": {
+            "Start": 362,
+            "End": 364
+          },
+          "search": "    ensure\n      unless frozen?\n        if previous_requirements_defined",
+          "replace": "    ensure\n      if frozen?\n        if previous_requirements_defined"
+        },
+        {
+          "id": "s5/m4",
+          "span": {
+            "Start": 366,
+            "End": 367
+          },
+          "search": "        elsif defined?(@deferred_replace_requirements)\n          remove_instance_variable(:@deferred_replace_requirements)",
+          "replace": "        elsif false\n          remove_instance_variable(:@deferred_replace_requirements)"
+        },
+        {
+          "id": "s5/m5",
+          "span": {
+            "Start": 360,
+            "End": 362
+          },
+          "search": "      @deferred_replace_requirements = true\n      yield\n    ensure",
+          "replace": "      @deferred_replace_requirements = true\n      yield\n    rescue StandardError\n      nil\n    ensure"
+        },
+        {
+          "id": "s6/m1",
+          "span": {
+            "Start": 121,
+            "End": 123
+          },
+          "search": "    def self.property?(name)\n      properties.include? name\n    end",
+          "replace": "    def self.property?(name)\n      true\n    end"
+        },
+        {
+          "id": "s6/m2",
+          "span": {
+            "Start": 176,
+            "End": 178
+          },
+          "search": "    def [](property)\n      _assert_property_exists! property\n      value = super",
+          "replace": "    def [](property)\n      value = super"
+        },
+        {
+          "id": "s6/m3",
+          "span": {
+            "Start": 383,
+            "End": 383
+          },
+          "search": "      _fail_property_required_error!(property) if self[property].nil? \u0026\u0026 _required?(property)",
+          "replace": "      _fail_property_required_error!(property) if false \u0026\u0026 self[property].nil? \u0026\u0026 _required?(property)"
+        },
+        {
+          "id": "s6/m4",
+          "span": {
+            "Start": 383,
+            "End": 383
+          },
+          "search": "      _fail_property_required_error!(property) if self[property].nil? \u0026\u0026 _required?(property)",
+          "replace": "      _fail_property_required_error!(property) if self[property].nil? \u0026\u0026 !_required?(property)"
+        },
+        {
+          "id": "s6/m5",
+          "span": {
+            "Start": 394,
+            "End": 395
+          },
+          "search": "      raise ArgumentError,\n            \"the property `#{property}` \" + message",
+          "replace": "      message = \"the property `#{property}` \" + message"
+        },
+        {
+          "id": "s7/m1",
+          "span": {
+            "Start": 133,
+            "End": 133
+          },
+          "search": "      required_properties.key? name",
+          "replace": "      !required_properties.key?(name)"
+        },
+        {
+          "id": "s7/m2",
+          "span": {
+            "Start": 389,
+            "End": 389
+          },
+          "search": "      _fail_property_required_error!(property) if _required?(property)",
+          "replace": "      _fail_property_required_error!(property) unless _required?(property)"
+        },
+        {
+          "id": "s7/m3",
+          "span": {
+            "Start": 399,
+            "End": 400
+          },
+          "search": "      raise NoMethodError,\n            \"the property `#{property}` is not defined for `#{self.class.name || 'anonymous class'}`\"",
+          "replace": "      warn \"the property `#{property}` is not defined for `#{self.class.name || 'anonymous class'}`\""
+        },
+        {
+          "id": "s7/m4",
+          "span": {
+            "Start": 417,
+            "End": 417
+          },
+          "search": "      required.fetch(property) { required.find { |key, _| key.to_s == property.to_s }.last }",
+          "replace": "      required.fetch(property) { required.find { |key, _| key.to_s != property.to_s }.last }"
+        },
+        {
+          "id": "s7/m5",
+          "span": {
+            "Start": 387,
+            "End": 387
+          },
+          "search": "      return unless value.nil? \u0026\u0026 !@deferred_replace_requirements",
+          "replace": "      return unless value.nil? \u0026\u0026 @deferred_replace_requirements"
+        }
+      ]
+    },
+    "lib/hashie/mash.rb": {
+      "parent_sha256": "85431fdfee9d2390f2b3f4d57c436480089dc6bcce97e52073ffdf4f0b4c3d42",
+      "mutants": [
+        {
+          "id": "s0/m1",
+          "span": {
+            "Start": 666,
+            "End": 667
+          },
+          "search": "        val = val.dup if duping\n        self.class.new(val)",
+          "replace": "        val = val.dup if duping\n        val"
+        },
+        {
+          "id": "s0/m2",
+          "span": {
+            "Start": 304,
+            "End": 306
+          },
+          "search": "    def invert\n      self.class.new(super)\n    end",
+          "replace": "    def invert\n      super\n    end"
+        },
+        {
+          "id": "s0/m3",
+          "span": {
+            "Start": 476,
+            "End": 476
+          },
+          "search": "      dup.shallow_update(other_hash)",
+          "replace": "      dup.tap { |m| other_hash.each_pair { |k, v| m.regular_writer(k, v) } }"
+        },
+        {
+          "id": "s0/m4",
+          "span": {
+            "Start": 669,
+            "End": 669
+          },
+          "search": "        Array.new(val.length) { |index| convert_value(val[index]) }",
+          "replace": "        Array.new(val.length) { |index| val[index] }"
+        },
+        {
+          "id": "s1/m1",
+          "span": {
+            "Start": 377,
+            "End": 379
+          },
+          "search": "    def key?(key)\n      super(convert_key(key))\n    end",
+          "replace": "    def key?(key)\n      super(key)\n    end"
+        },
+        {
+          "id": "s1/m2",
+          "span": {
+            "Start": 488,
+            "End": 488
+          },
+          "search": "        regular_writer(convert_key(k), convert_value(v, true))",
+          "replace": "        regular_writer(k, convert_value(v, true))"
+        },
+        {
+          "id": "s1/m3",
+          "span": {
+            "Start": 453,
+            "End": 453
+          },
+          "search": "          custom_writer(key, value, false)",
+          "replace": "          regular_writer(k, value)"
+        },
+        {
+          "id": "s1/m4",
+          "span": {
+            "Start": 448,
+            "End": 448
+          },
+          "search": "        if (v.instance_of?(::Hash) || v.is_a?(Mash)) \u0026\u0026 key?(key) \u0026\u0026 regular_reader(key).is_a?(Mash)",
+          "replace": "        if (v.instance_of?(::Hash) || v.is_a?(Mash)) \u0026\u0026 regular_reader(k).is_a?(Mash)"
+        },
+        {
+          "id": "s1/m5",
+          "span": {
+            "Start": 465,
+            "End": 467
+          },
+          "search": "    def assign_property(name, value)\n      self[name] = value\n    end",
+          "replace": "    def assign_property(name, value)\n      regular_writer(name, value)\n    end"
+        },
+        {
+          "id": "s2/m1",
+          "span": {
+            "Start": 292,
+            "End": 294
+          },
+          "search": "    def assoc(key)\n      super(convert_key(key))\n    end",
+          "replace": "    def assoc(key)\n      super(key)\n    end"
+        },
+        {
+          "id": "s2/m2",
+          "span": {
+            "Start": 605,
+            "End": 606
+          },
+          "search": "    def slice(*keys)\n      string_keys = keys.map { |key| convert_key(key) }",
+          "replace": "    def slice(*keys)\n      string_keys = keys.map { |key| key.is_a?(Symbol) ? key : convert_key(key) }"
+        },
+        {
+          "id": "s2/m3",
+          "span": {
+            "Start": 624,
+            "End": 626
+          },
+          "search": "    def except(*keys)\n      string_keys = keys.map { |key| convert_key(key) }\n      self.class.new(super(*string_keys))",
+          "replace": "    def except(*keys)\n      string_keys = keys.map { |key| convert_key(key) }\n      self.class.new(super(*keys))"
+        },
+        {
+          "id": "s2/m4",
+          "span": {
+            "Start": 703,
+            "End": 703
+          },
+          "search": "        !(regular_key?(method_key) || regular_key?(method_key.to_s))",
+          "replace": "        !regular_key?(method_key)"
+        },
+        {
+          "id": "s2/m5",
+          "span": {
+            "Start": 104,
+            "End": 104
+          },
+          "search": "      @_mashes[path] = new(parser.perform(path, options)).freeze",
+          "replace": "      @_mashes[path] = parser.perform(path, options).freeze"
+        },
+        {
+          "id": "s3/m1",
+          "span": {
+            "Start": 229,
+            "End": 231
+          },
+          "search": "    def store(key, value)\n      self[key] = value\n    end",
+          "replace": "    def store(key, value)\n      regular_writer(key, value)\n    end"
+        },
+        {
+          "id": "s3/m2",
+          "span": {
+            "Start": 599,
+            "End": 601
+          },
+          "search": "    def compact\n      self.class.new(super)\n    end",
+          "replace": "    def compact\n      compacted = self.class.new\n      super.each { |k, v| compacted.regular_writer(k.to_sym, v) }\n      compacted\n    end"
+        },
+        {
+          "id": "s3/m3",
+          "span": {
+            "Start": 160,
+            "End": 162
+          },
+          "search": "      @memoized_classes[method_keys] ||= Class.new(self) do\n        disable_warnings(*method_keys)\n      end",
+          "replace": "      @memoized_classes[method_keys] ||= Class.new(self) do\n        disable_warnings(*method_keys)\n        define_method(:convert_key) { |key| key }\n      end"
+        },
+        {
+          "id": "s3/m4",
+          "span": {
+            "Start": 563,
+            "End": 565
+          },
+          "search": "    def extractable_options?\n      true\n    end",
+          "replace": "    def extractable_options?\n      keys.each { |k| regular_writer(k.to_sym, regular_reader(k)) }\n      true\n    end"
+        },
+        {
+          "id": "s3/m5",
+          "span": {
+            "Start": 635,
+            "End": 635
+          },
+          "search": "        [name[0..-2], suffix]",
+          "replace": "        [name[0..-2].to_sym, suffix]"
+        },
+        {
+          "id": "s4/m1",
+          "span": {
+            "Start": 266,
+            "End": 268
+          },
+          "search": "    def fetch(key, *args)\n      super(convert_key(key), *args)\n    end",
+          "replace": "    def fetch(key, *args)\n      super(key, *args)\n    end"
+        },
+        {
+          "id": "s4/m2",
+          "span": {
+            "Start": 253,
+            "End": 256
+          },
+          "search": "    def underbang_reader(key)\n      ck = convert_key(key)\n      if key?(ck)\n        regular_reader(ck)",
+          "replace": "    def underbang_reader(key)\n      ck = convert_key(key)\n      if key?(ck)\n        regular_reader(key)"
+        },
+        {
+          "id": "s4/m3",
+          "span": {
+            "Start": 542,
+            "End": 542
+          },
+          "search": "      return self.[](method_name, \u0026blk) if key?(method_name)",
+          "replace": "      return regular_reader(method_name) if key?(method_name)"
+        },
+        {
+          "id": "s4/m4",
+          "span": {
+            "Start": 548,
+            "End": 549
+          },
+          "search": "      when '?'\n        !!self[name]",
+          "replace": "      when '?'\n        !!regular_reader(name.to_sym)"
+        },
+        {
+          "id": "s4/m5",
+          "span": {
+            "Start": 316,
+            "End": 318
+          },
+          "search": "      return to_enum(:reject) { size } unless blk\n\n      self.class.new(super)",
+          "replace": "      return to_enum(:reject) { size } unless blk\n\n      super"
+        },
+        {
+          "id": "s5/m1",
+          "span": {
+            "Start": 287,
+            "End": 287
+          },
+          "search": "      super(*keys.map { |key| convert_key(key) }, \u0026blk)",
+          "replace": "      super(*keys, \u0026blk)"
+        },
+        {
+          "id": "s5/m2",
+          "span": {
+            "Start": 499,
+            "End": 499
+          },
+          "search": "      other_hash.each { |key, value| self[key] = value }",
+          "replace": "      other_hash.each { |key, value| regular_writer(key, value) }"
+        },
+        {
+          "id": "s5/m3",
+          "span": {
+            "Start": 531,
+            "End": 531
+          },
+          "search": "      method_name.end_with?(*ALLOWED_SUFFIXES) \u0026\u0026 key?(method_name.chop)",
+          "replace": "      method_name.end_with?(*ALLOWED_SUFFIXES) \u0026\u0026 keys.include?(method_name.chop.to_sym)"
+        },
+        {
+          "id": "s5/m4",
+          "span": {
+            "Start": 401,
+            "End": 401
+          },
+          "search": "      dup.deep_update(*other_hashes, \u0026blk)",
+          "replace": "      dup.tap { |m| other_hashes.each { |h| h.each { |k, v| m.regular_writer(k, v) } } }"
+        },
+        {
+          "id": "s6/m1",
+          "span": {
+            "Start": 210,
+            "End": 210
+          },
+          "search": "      regular_writer(convert_key(key), convert ? convert_value(value) : value)",
+          "replace": "      regular_writer(key, convert ? convert_value(value) : value)"
+        },
+        {
+          "id": "s6/m2",
+          "span": {
+            "Start": 143,
+            "End": 144
+          },
+          "search": "      deep_update(source_hash) if source_hash\n      default ? super(default) : super(\u0026blk)",
+          "replace": "      source_hash\u0026.each { |k, v| regular_writer(k, convert_value(v)) }\n      default ? super(default) : super(\u0026blk)"
+        },
+        {
+          "id": "s6/m3",
+          "span": {
+            "Start": 573,
+            "End": 573
+          },
+          "search": "      self.class.new(other_hash).merge(self)",
+          "replace": "      other_hash.merge(self)"
+        },
+        {
+          "id": "s6/m4",
+          "span": {
+            "Start": 338,
+            "End": 339
+          },
+          "search": "      select(\u0026blk)\n    end",
+          "replace": "      to_h.transform_keys(\u0026:to_sym).select(\u0026blk)\n    end"
+        },
+        {
+          "id": "s7/m1",
+          "span": {
+            "Start": 651,
+            "End": 652
+          },
+          "search": "    def convert_key(key) # :nodoc:\n      return key.name if key.is_a?(Symbol)",
+          "replace": "    def convert_key(key) # :nodoc:\n      return key if key.is_a?(Symbol)"
+        },
+        {
+          "id": "s7/m2",
+          "span": {
+            "Start": 274,
+            "End": 276
+          },
+          "search": "    def delete(key)\n      super(convert_key(key))\n    end",
+          "replace": "    def delete(key)\n      super(key)\n    end"
+        },
+        {
+          "id": "s7/m3",
+          "span": {
+            "Start": 280,
+            "End": 282
+          },
+          "search": "    def values_at(*keys)\n      super(*keys.map { |key| convert_key(key) })\n    end",
+          "replace": "    def values_at(*keys)\n      super(*keys)\n    end"
+        },
+        {
+          "id": "s7/m4",
+          "span": {
+            "Start": 240,
+            "End": 241
+          },
+          "search": "    def initializing_reader(key)\n      ck = convert_key(key)",
+          "replace": "    def initializing_reader(key)\n      ck = key"
+        },
+        {
+          "id": "s7/m5",
+          "span": {
+            "Start": 508,
+            "End": 509
+          },
+          "search": "    def respond_to_missing?(method_name, include_private = false)\n      return true if key?(method_name)",
+          "replace": "    def respond_to_missing?(method_name, include_private = false)\n      return true if keys.include?(method_name)"
+        }
+      ]
+    }
+  }
+}
