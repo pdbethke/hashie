@@ -1,18 +1,21 @@
 # corral audit of this fork, run by hand (workflow_dispatch) for corral's
-# re-proving runs. Never pull_request: a PR run grades GitHub's merge ref,
+# Ruby CI proof. Never pull_request: a PR run grades GitHub's merge ref,
 # which records no clean-tree state, so its entry cannot count as proof.
-# Every seat, the cap, the path and the corral version are required inputs:
+# Every seat, the cap, the path and the file count are required inputs:
 # corral has no default models, and neither does this workflow.
 name: corral audit
 
 on:
   workflow_dispatch:
     inputs:
-      corral-version:
-        description: "corral commit or tag to install (go install …@<ref>)"
-        required: true
       path:
         description: "directory to audit, relative to the repo root"
+        required: true
+      top:
+        description: "audit at most this many files"
+        required: true
+      test-command:
+        description: "the command that runs that directory's tests"
         required: true
       derive-model: { description: "goal-derivation seat", required: true }
       mutant-model: { description: "mutant-generator seat", required: true }
@@ -29,6 +32,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-24.04
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -36,11 +40,11 @@ jobs:
         with:
           ruby-version: "3.3"
           bundler-cache: true   # installs into vendor/bundle, inside the checkout
-      - name: Keep installed dependencies and the ledger out of the tree's state
-        # corral records whether the audited tree differed from HEAD; untracked
-        # dependency and ledger directories would mark it dirty, and a dirty
-        # run cannot count as proof. A local exclude changes no tracked file.
-        run: printf 'vendor/\n.bundle/\n.corral-ledger/\n.corral/\n' >> .git/info/exclude
+      - name: Keep build output and the ledger out of the tree's state
+        # corral records whether the audited tree differed from HEAD, and a
+        # dirty run cannot count as proof. A local exclude changes no tracked
+        # file.
+        run: printf '%s\n' .corral-ledger/ .corral/ 'vendor/' '.bundle/' 'coverage/' >> .git/info/exclude
       - name: Check out the ledger branch (create it on first use)
         run: |
           if git ls-remote --exit-code --heads origin corral/ledger >/dev/null 2>&1; then
@@ -52,12 +56,12 @@ jobs:
           fi
       - name: Confirm the tree reads clean before the audit
         run: test -z "$(git status --porcelain --untracked-files=all)" || { git status --porcelain --untracked-files=all; exit 1; }
-      - uses: pdbethke/corralai@5b7bec369ffc21ab33b90cb7e0a991076e1d432c
+      - uses: pdbethke/corralai@194cfb6fe25601246f711d977317a24f76ed65ec # main, after v1.0.0-rc.40
         with:
-          corral-version: ${{ inputs.corral-version }}
-          test-command: bundle exec rspec
+          test-command: ${{ inputs.test-command }}
           diff-base: ""
           path: ${{ inputs.path }}
+          top: ${{ inputs.top }}
           ledger: .corral-ledger
           derive-model: ${{ inputs.derive-model }}
           mutant-model: ${{ inputs.mutant-model }}
@@ -65,7 +69,6 @@ jobs:
           critic-model: ${{ inputs.critic-model }}
           max-tokens: ${{ inputs.max-tokens }}
           timeout: ${{ inputs.timeout }}
-          gemini-key: ${{ secrets.GEMINI_API_KEY }}
           anthropic-key: ${{ secrets.ANTHROPIC_API_KEY }}
       - name: Attest this run's ledger entry (keyless, via the workflow's identity)
         if: always()
