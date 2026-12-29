@@ -8,20 +8,21 @@ Any violations of this scheme are considered to be bugs.
 
 ## [Unreleased]
 
-[Unreleased]: https://github.com/hashie/hashie/compare/v5.2.0...master
-
 ### Added
 
 * Your contribution here.
 
 ### Changed
 
-* [#641](https://github.com/hashie/hashie/pull/641): **Breaking:** Changed `DeepFind#deep_find_all` and `deep_select` to return an empty array instead of `nil` when no matches exist, reviving [#548](https://github.com/hashie/hashie/pull/548) - [@punkisdead](https://github.com/punkisdead), [@dblock](https://github.com/dblock).
-* [#639](https://github.com/hashie/hashie/pull/639): **Breaking:** Standardized internal helpers on one leading underscore and prevented Dash/Trash properties and generated Mash accessors from replacing existing methods. Conflicting Dash/Trash properties now require bracket access - [@dblock](https://github.com/dblock).
-* [#637](https://github.com/hashie/hashie/pull/637): **Breaking:** Changed Mash to preserve nested custom Hash subclasses by identity instead of converting or duplicating them; custom values replace existing nested Mashes during merge. Plain Hash conversion and Mash copying remain unchanged, following [#390](https://github.com/hashie/hashie/issues/390), reported by [@schnittchen](https://github.com/schnittchen) - [@dblock](https://github.com/dblock).
-* [#633](https://github.com/hashie/hashie/pull/633): **Breaking:** Changed `DeepMerge` to recursively copy hashes, arrays, and strings while retaining other objects by identity on both sides, following [#572](https://github.com/hashie/hashie/issues/572) - [@apotonick](https://github.com/apotonick), [@michaelherold](https://github.com/michaelherold), [@dblock](https://github.com/dblock).
-* [#632](https://github.com/hashie/hashie/pull/632): **Breaking:** Changed `DeepMerge` to preserve incoming nested hash subclasses, defaults, and instance state directly with `dup.clear`, following [#619](https://github.com/hashie/hashie/pull/619), [#586](https://github.com/hashie/hashie/pull/586), and [#585](https://github.com/hashie/hashie/issues/585) - [@addam128](https://github.com/addam128), [@dblock](https://github.com/dblock).
-* [#631](https://github.com/hashie/hashie/pull/631): **Breaking:** Changed `Mash.load` to use `YamlParser` by default; ERB evaluation now requires explicit `YamlErbParser` selection, following [#575](https://github.com/hashie/hashie/issues/575) and [#625](https://github.com/hashie/hashie/pull/625) - [@bo-tato](https://github.com/bo-tato), [@dblock](https://github.com/dblock).
+* [#703](https://github.com/hashie/hashie/pull/703): Ask contributors to put the pull request number in their changelog entry in the first commit - [@dblock](https://github.com/dblock).
+* [#712](https://github.com/hashie/hashie/pull/712): Pinned GitHub Actions to commit SHAs - [@dblock](https://github.com/dblock).
+* [#712](https://github.com/hashie/hashie/pull/712): Updated danger-pr-comment to 0.4.0 - [@dblock](https://github.com/dblock).
+* [#709](https://github.com/hashie/hashie/pull/709): Updated Duel to 0.5.0, the gem and the reusable workflows that the Perf workflows call. A change to `gemfiles/duel.gemfile` now runs the benchmarks - [@dblock](https://github.com/dblock).
+* [#716](https://github.com/hashie/hashie/pull/716): A `Dash` or `Trash` with `IndifferentAccess` looks up its properties in a set of names that each class keeps, instead of comparing every property on each read and write - [@dblock](https://github.com/dblock).
+* [#717](https://github.com/hashie/hashie/pull/717): `MethodAccessWithOverride` checks a key against the object's methods without building the list of all of them, in `new` and in method writers - [@dblock](https://github.com/dblock).
+* [#718](https://github.com/hashie/hashie/pull/718): `Dash#to_h` fills one `Hash` instead of building an `Array` for each property, with and without `IndifferentAccess` - [@dblock](https://github.com/dblock).
+* [#719](https://github.com/hashie/hashie/pull/719): `DeepFind#deep_find` stops at the first match instead of searching everything. An error that the rest of the search would raise, such as the `ArgumentError` for a hash that contains itself, is no longer raised - [@dblock](https://github.com/dblock).
+* [#720](https://github.com/hashie/hashie/pull/720): `MethodReader`, `MethodWriter`, `MethodQuery` and `MethodOverridingWriter` read the method name without copying it or matching a `Regexp`, which halves their allocations - [@dblock](https://github.com/dblock).
 * Your contribution here.
 
 ### Deprecated
@@ -34,11 +35,87 @@ Any violations of this scheme are considered to be bugs.
 
 ### Fixed
 
+* [#685](https://github.com/hashie/hashie/pull/685): Fixed release preparation specs failing after the 6.1.0 release, which moved the Unreleased link under the release heading - [@dblock](https://github.com/dblock).
+* [#688](https://github.com/hashie/hashie/pull/688): Fixed `Mash` raising `SystemStackError` on a hash or array that contains itself, such as a YAML alias that refers to itself. It now raises `ArgumentError` - [@Zykis1024](https://github.com/Zykis1024) and [@dblock](https://github.com/dblock).
+* [#689](https://github.com/hashie/hashie/pull/689): Fixed `DeepLocate` and `DeepFind` raising `SystemStackError` on a hash or array that contains itself. They now raise `ArgumentError` - [@Zykis1024](https://github.com/Zykis1024) and [@dblock](https://github.com/dblock).
+* [#690](https://github.com/hashie/hashie/pull/690): Fixed `Mash::SafeAssignment` checking the key given to `[]=` and method writers before `Mash::TransformKeys` changed it, which let a transformed key shadow a method. It now checks the stored key, as `Mash.new` already did - [@Zykis1024](https://github.com/Zykis1024) and [@dblock](https://github.com/dblock).
+* [#693](https://github.com/hashie/hashie/pull/693): Fixed `Mash#store` and `Mash#fetch_values` not converting their keys, `Mash#filter` returning a `Hash` instead of a `Mash`, `Mash#select` raising `NoMethodError` without a block, and `IndifferentAccess#fetch_values` not finding symbol keys - [@vikashagarwal](https://github.com/vikashagarwal).
+* [#697](https://github.com/hashie/hashie/pull/697): Fixed a `Dash` with `IndifferentAccess` accepting `nil` for a required property after initialization - [@dblock](https://github.com/dblock).
+* [#699](https://github.com/hashie/hashie/pull/699): Fixed `to_h` returning each property under both a Symbol and a String key on a `Dash` that includes `IndifferentAccess` - [@dblock](https://github.com/dblock).
+* [#702](https://github.com/hashie/hashie/pull/702): Fixed a `Dash` with `IndifferentAccess` skipping its property checks in `update` and `merge!` when the argument also has indifferent access - [@dblock](https://github.com/dblock).
+* [#705](https://github.com/hashie/hashie/pull/705): Fixed `Dash#replace` dropping a required property without an error. It now raises `ArgumentError` and leaves the `Dash` unchanged. With `IndifferentAccess` or `Coercion` it also restores defaults - [@dblock](https://github.com/dblock).
+* [#707](https://github.com/hashie/hashie/pull/707): Fixed `Mash#reject`, `Mash#transform_values` and `Mash#transform_keys` raising `NoMethodError` without a block. They now return an `Enumerator` - [@vikashagarwal](https://github.com/vikashagarwal).
+* [#714](https://github.com/hashie/hashie/pull/714): Fixed the release workflow missing the `actions: read` permission that ruby-gem-release needs since 0.11.0 - [@dblock](https://github.com/dblock).
+* [#692](https://github.com/hashie/hashie/pull/692): Fixed `IndifferentAccess#merge` and `#merge!` not calling their block for a Symbol key that matches a stored key, and `#update` ignoring its block, returning its argument instead of the receiver and accepting only one hash - [@cleoanka](https://github.com/cleoanka).
+* [#716](https://github.com/hashie/hashie/pull/716): Fixed a `Trash` with `IndifferentAccess` not finding a translation that is defined after the first lookup, in the class or in its parent - [@dblock](https://github.com/dblock).
+* [#717](https://github.com/hashie/hashie/pull/717): Fixed `MethodAccessWithOverride` raising `NoMethodError` for the keys that follow a `methods` key - [@dblock](https://github.com/dblock).
+* [#711](https://github.com/hashie/hashie/pull/711): Fixed `Dash#replace` so it evaluates Proc defaults for omitted properties and checks required properties against the resulting values - [@akzarma](https://github.com/akzarma).
+* [#722](https://github.com/hashie/hashie/pull/722): Fixed `stringify_keys` and `symbolize_keys` converting the nested hashes of the receiver in place - [@handcraftedbygod](https://github.com/handcraftedbygod).
+* [#725](https://github.com/hashie/hashie/pull/725): Fixed `Mash#assoc` and `IndifferentAccess#assoc` not converting their key - [@EZA2405](https://github.com/EZA2405).
 * Your contribution here.
 
 ### Security
 
 * Your contribution here.
+
+## [6.1.0] - 2026-12-17
+
+[Unreleased]: https://github.com/hashie/hashie/compare/v6.1.0...master
+[6.1.0]: https://github.com/hashie/hashie/compare/v6.0.0...v6.1.0
+
+### Added
+
+* [#659](https://github.com/hashie/hashie/pull/659): Added performance regression guards for pull requests, with [Duel](https://github.com/sferik/duel-ruby) - [@thomasklemm](https://github.com/thomasklemm).
+* [#660](https://github.com/hashie/hashie/pull/660): Added a Duel job under ZJIT next to the YJIT one - [@thomasklemm](https://github.com/thomasklemm).
+* [#666](https://github.com/hashie/hashie/pull/666): Added Duel benchmarks for large inputs, `Mash#dup` and Rash - [@sferik](https://github.com/sferik).
+* [#668](https://github.com/hashie/hashie/pull/668): Added a Duel job with the interpreter next to the YJIT and ZJIT ones - [@thomasklemm](https://github.com/thomasklemm).
+* [#669](https://github.com/hashie/hashie/pull/669): Added Duel benchmarks for `Mash#to_json`, `Mash#to_hash` with Symbol keys, reading and slicing a Mash, `IndifferentAccess#merge` and `#merge!`, `Dash#to_h` and `Dash#merge` - [@dblock](https://github.com/dblock).
+
+### Changed
+
+* [#656](https://github.com/hashie/hashie/pull/656): Write new Mash keys without allocating in respond_to_missing? - [@thomasklemm](https://github.com/thomasklemm).
+* [#661](https://github.com/hashie/hashie/pull/661): Read the names of suffixed Mash methods without copying the Symbol - [@thomasklemm](https://github.com/thomasklemm).
+* [#662](https://github.com/hashie/hashie/pull/662): Read each value once in `Hashie::Hash#to_hash` - [@thomasklemm](https://github.com/thomasklemm).
+* [#663](https://github.com/hashie/hashie/pull/663): Duel comments on a pull request with its report when the benchmarks pass too - [@thomasklemm](https://github.com/thomasklemm).
+* [#664](https://github.com/hashie/hashie/pull/664): Avoid creating comments for empty Danger reports - [@thomasklemm](https://github.com/thomasklemm).
+* [#670](https://github.com/hashie/hashie/pull/670): Convert only the merged keys in `IndifferentAccess#merge` and `#merge!`, not every key of the receiver - [@dblock](https://github.com/dblock).
+* [#671](https://github.com/hashie/hashie/pull/671): Find a Mash method's suffix from the last byte of its name - [@dblock](https://github.com/dblock).
+* [#676](https://github.com/hashie/hashie/pull/676): Update Duel to 0.3.2 - [@sferik](https://github.com/sferik).
+* [#677](https://github.com/hashie/hashie/pull/677): Find nested keys with `DeepLocate` and `DeepFind` without copying the pairs and values of each collection. A comparator must not add or remove elements of the collections that are searched - [@g4lb](https://github.com/g4lb).
+* [#682](https://github.com/hashie/hashie/pull/682): Update the release workflow and the `ruby-gem-release` gem together with Dependabot, and add `commonmarker` for release preparation - [@dblock](https://github.com/dblock).
+
+### Deprecated
+
+* [#673](https://github.com/hashie/hashie/pull/673): Deprecated `Mash#prefix_method?`, which Hashie hasn't called since 3.0.0 - [@dblock](https://github.com/dblock).
+
+### Fixed
+
+* [#681](https://github.com/hashie/hashie/pull/681): Fixed `DeepFetch#deep_fetch` raising `TypeError` for string indexes and non-numeric keys into nested arrays, instead of reading the index or raising `UndefinedPathError` - [@ofri-peretz](https://github.com/ofri-peretz).
+* [#680](https://github.com/hashie/hashie/pull/680): Fixed `Hashie::Array#dig` raising `TypeError` on symbol and `nil` keys in nested hashes - [@ChinesePrince07](https://github.com/ChinesePrince07).
+* [#657](https://github.com/hashie/hashie/pull/657): Fixed release preparation specs failing whenever `CHANGELOG.md` has pending entries - [@dblock](https://github.com/dblock).
+* [#667](https://github.com/hashie/hashie/pull/667): Stopped `SymbolizeKeys` and `StringifyKeys` from recompiling under YJIT on every call - [@sferik](https://github.com/sferik).
+* [#674](https://github.com/hashie/hashie/pull/674): Fixed Mash reading a `_` suffix from the last byte of a Shift_JIS, Big5 or GBK character - [@thomasklemm](https://github.com/thomasklemm).
+* [#678](https://github.com/hashie/hashie/pull/678): Fixed `DeepLocate` and `DeepFind` reading a `File`, a `StringIO` or another stream to its end, following [#450](https://github.com/hashie/hashie/issues/450), reported by [@magynhard](https://github.com/magynhard) - [@g4lb](https://github.com/g4lb).
+* [#679](https://github.com/hashie/hashie/pull/679): Fixed `Rash` raising `NoMethodError` for delegated hash methods that return `false` or `nil`, such as `empty?` and `key?` - [@amalsaidov](https://github.com/amalsaidov).
+* [#684](https://github.com/hashie/hashie/pull/684): Fixed release preparation specs failing on a prepared release, which stopped the release workflow before publishing - [@dblock](https://github.com/dblock).
+
+## [6.0.0] - 2026-11-11
+
+[6.0.0]: https://github.com/hashie/hashie/compare/v5.2.0...v6.0.0
+
+### Added
+
+* [#648](https://github.com/hashie/hashie/pull/648): Added manually dispatched releases with `ruby-gem-release` and RubyGems Trusted Publishing - [@dblock](https://github.com/dblock).
+
+### Changed
+
+* [#649](https://github.com/hashie/hashie/pull/649): Updated Danger workflows to `danger/danger-pr-comment` v0.2.0 following its move to the Danger organization - [@dblock](https://github.com/dblock).
+* [#641](https://github.com/hashie/hashie/pull/641): **Breaking:** Changed `DeepFind#deep_find_all` and `deep_select` to return an empty array instead of `nil` when no matches exist, reviving [#548](https://github.com/hashie/hashie/pull/548) - [@punkisdead](https://github.com/punkisdead), [@dblock](https://github.com/dblock).
+* [#639](https://github.com/hashie/hashie/pull/639): **Breaking:** Standardized internal helpers on one leading underscore and prevented Dash/Trash properties and generated Mash accessors from replacing existing methods. Conflicting Dash/Trash properties now require bracket access - [@dblock](https://github.com/dblock).
+* [#637](https://github.com/hashie/hashie/pull/637): **Breaking:** Changed Mash to preserve nested custom Hash subclasses by identity instead of converting or duplicating them; custom values replace existing nested Mashes during merge. Plain Hash conversion and Mash copying remain unchanged, following [#390](https://github.com/hashie/hashie/issues/390), reported by [@schnittchen](https://github.com/schnittchen) - [@dblock](https://github.com/dblock).
+* [#633](https://github.com/hashie/hashie/pull/633): **Breaking:** Changed `DeepMerge` to recursively copy hashes, arrays, and strings while retaining other objects by identity on both sides, following [#572](https://github.com/hashie/hashie/issues/572) - [@apotonick](https://github.com/apotonick), [@michaelherold](https://github.com/michaelherold), [@dblock](https://github.com/dblock).
+* [#632](https://github.com/hashie/hashie/pull/632): **Breaking:** Changed `DeepMerge` to preserve incoming nested hash subclasses, defaults, and instance state directly with `dup.clear`, following [#619](https://github.com/hashie/hashie/pull/619), [#586](https://github.com/hashie/hashie/pull/586), and [#585](https://github.com/hashie/hashie/issues/585) - [@addam128](https://github.com/addam128), [@dblock](https://github.com/dblock).
+* [#631](https://github.com/hashie/hashie/pull/631): **Breaking:** Changed `Mash.load` to use `YamlParser` by default; ERB evaluation now requires explicit `YamlErbParser` selection, following [#575](https://github.com/hashie/hashie/issues/575) and [#625](https://github.com/hashie/hashie/pull/625) - [@bo-tato](https://github.com/bo-tato), [@dblock](https://github.com/dblock).
 
 ## [5.2.0] - 2026-10-23
 

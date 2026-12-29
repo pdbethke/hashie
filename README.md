@@ -4,6 +4,7 @@
 [![Gem Version](https://img.shields.io/gem/v/hashie.svg)](https://rubygems.org/gems/hashie)
 [![Build Status](https://github.com/hashie/hashie/actions/workflows/test.yml/badge.svg)](https://github.com/hashie/hashie/actions/workflows/test.yml)
 [![Coverage Status](https://coveralls.io/repos/github/hashie/hashie/badge.svg)](https://coveralls.io/github/hashie/hashie)
+[![Duel](https://raw.githubusercontent.com/sferik/duel-ruby/main/assets/badge.svg)](https://github.com/hashie/hashie/actions/workflows/perf.yml)
 
 [![eierlegende Wollmilchsau](./mascot.svg)](#mascot) Hashie is a growing collection of tools that extend Hashes and make them more useful.
 
@@ -82,7 +83,7 @@ gem install hashie
 
 ## Stable Release
 
-You're reading the documentation for the next release of Hashie, which should be 6.0.0. The current stable release is [5.2.0](https://github.com/hashie/hashie/blob/v5.2.0/README.md).
+You're reading the documentation for the next release of Hashie, which should be 6.1.1. The current stable release is [6.1.0](https://github.com/hashie/hashie/blob/v6.1.0/README.md).
 
 ## Hash Extensions
 
@@ -808,7 +809,9 @@ books.deep_locate ->(key, value, _object) { key == :title && value.include?("Rub
 books.deep_locate ->(key, value, _object) { key == :pages && value <= 120 } # => [{:title=>"Ruby for beginners", :pages=>120}, {:title=>"CSS for intermediates", :pages=>80}]
 ```
 
-Traversal enumerates nested objects, including files and other stateful Enumerables, and can consume their contents. Use this extension only when enumerating every nested Enumerable is safe. A matching comparator does not stop traversal into that container.
+`DeepLocate`, and `DeepFind` which uses it, raise an `ArgumentError` when they search a hash or array that contains itself, or one nested too deeply to search.
+
+Traversal enumerates nested Enumerables. A stream, which is an Enumerable that responds to `pos` and `rewind` such as a `File`, a `StringIO` or a `Dir`, is not searched and is not read: the comparator receives it as a value only. Traversal can consume the contents of other stateful Enumerables, such as an Enumerator over a file. Use this extension only when enumerating every other nested Enumerable is safe. A matching comparator does not stop traversal into that container. The comparator must not add or remove elements of the collections that are searched: the result of such a search is not defined.
 
 ### StrictKeyAccess
 
@@ -831,6 +834,15 @@ end
 ## Mash
 
 Mash adds method-style access to Hash keys and recursively wraps nested plain hashes.
+
+Mash raises an `ArgumentError` when it converts a hash or array that contains itself, or one nested too deeply to convert.
+
+Arrays inside a Mash are wrapped in `Hashie::Array`. Its `dig` method accepts string indexes and passes symbol keys through to nested hashes.
+
+```ruby
+mash = Hashie::Mash.new(users: [{ name: 'Ada' }])
+mash.users.dig('0', :name) # => 'Ada'
+```
 
 Custom Hash subclasses other than Mash are stored unchanged, including when nested in arrays or ordinary hashes. Their methods, defaults, key types, and identity are preserved, and their contents are not recursively converted. Mash values retain their existing Mash-specific copying behavior. To explicitly normalize a custom Hash into nested Mashes, pass it as the root argument to `Hashie::Mash.new(custom_hash)`.
 
@@ -1151,7 +1163,7 @@ Use this only when the delegator needs to forward reads for keys that have not b
 
 ### SafeAssignment
 
-This extension can be mixed into a Mash to guard the attempted overwriting of methods by property setters. When mixed in, the Mash will raise an `ArgumentError` if you attempt to write a property with the same name as an existing method.
+This extension can be mixed into a Mash to guard the attempted overwriting of methods by property setters. When mixed in, the Mash will raise an `ArgumentError` if you attempt to write a property with the same name as an existing method. It checks the key as it will be stored, after extensions such as `TransformKeys` change it.
 
 ```ruby
 class SafeMash < ::Hashie::Mash
@@ -1434,6 +1446,8 @@ dash.description = 'Only slightly less known is ...'
 dash.update_attributes!(description: nil)
 dash.description  #=> 'none'
 ```
+
+`Dash#replace` evaluates Proc defaults for omitted properties. A one-argument Proc receives the Dash with the replacement values. Required properties are checked after the replacement values and defaults are applied. An explicit `nil` is kept when the property allows it.
 
 Dash and Trash do not replace existing public, protected, or private methods with property accessors. Conflicting names remain available through brackets, including required-property validation and translations:
 

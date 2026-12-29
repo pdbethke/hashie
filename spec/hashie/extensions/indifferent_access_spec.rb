@@ -102,6 +102,118 @@ describe Hashie::Extensions::IndifferentAccess do
     end
   end
 
+  describe '#merge and #merge! of a few keys' do
+    let(:klass) do
+      Class.new(Hash) do
+        include Hashie::Extensions::MergeInitializer
+        include Hashie::Extensions::IndifferentAccess
+      end
+    end
+    let(:indifferent_hash) { klass.new(name: 'Ada', age: 36, owner: { login: 'ada' }) }
+    let(:hash_like) { Struct.new(:to_hash).new({ age: 37 }) }
+
+    %i[merge merge!].each do |method|
+      describe "##{method}" do
+        it 'converts the merged keys and nested hashes, keeping key order' do
+          merged = indifferent_hash.public_send(method, { age: 37, city: 'London' }, 'pet' => { kind: 'cat' })
+
+          expect(merged.keys).to eq(%w[name age owner city pet])
+          expect(merged[:age]).to eq(37)
+          expect(merged['pet'][:kind]).to eq('cat')
+          expect(merged['pet']).to be_indifferent_access
+        end
+
+        it 'merges an object that converts to a Hash' do
+          expect(indifferent_hash.public_send(method, hash_like)['age']).to eq(37)
+        end
+
+        it 'resolves conflicts with a block' do
+          merged = indifferent_hash.public_send(method, 'age' => 1) { |_key, old, new| old + new }
+
+          expect(merged['age']).to eq(37)
+          expect(merged.keys).to eq(%w[name age owner])
+        end
+
+        it 'resolves conflicts with a block for Symbol keys' do
+          yielded = []
+          merged = indifferent_hash.public_send(method, { age: 1, city: 'London' }, age: 2) do |key, old, new|
+            yielded << key
+            old + new
+          end
+
+          expect(merged['age']).to eq(39)
+          expect(merged['city']).to eq('London')
+          expect(yielded).to eq(%w[age age])
+        end
+
+        it 'converts the nested hashes when resolving conflicts with a block' do
+          merged = indifferent_hash.public_send(method, owner: { id: 1 }) { |_key, _old, new| new }
+
+          expect(merged['owner'][:id]).to eq(1)
+          expect(merged['owner']).to be_indifferent_access
+        end
+
+        it 'converts a hash that the block returns when merging an indifferent hash' do
+          other = described_class.inject('owner' => 'Grace')
+          merged = indifferent_hash.public_send(method, other) { |_key, _old, new| { name: new } }
+
+          expect(merged['owner'][:name]).to eq('Grace')
+          expect(merged['owner']).to be_indifferent_access
+        end
+
+        it 'resolves conflicts with a block when merging an indifferent hash' do
+          other = described_class.inject('age' => 1, 'city' => 'London')
+          merged = indifferent_hash.public_send(method, other) { |_key, old, new| old + new }
+
+          expect(merged['age']).to eq(37)
+          expect(merged['city']).to eq('London')
+        end
+
+        it 'merges an object that converts to a Hash with a block' do
+          merged = indifferent_hash.public_send(method, hash_like) { |_key, old, new| old + new }
+
+          expect(merged['age']).to eq(73)
+        end
+
+        it 'raises for an argument that does not convert to a Hash' do
+          expect { indifferent_hash.public_send(method, 1) }
+            .to raise_error(TypeError, 'no implicit conversion of Integer into Hash')
+          expect { indifferent_hash.public_send(method, nil) }
+            .to raise_error(TypeError, 'no implicit conversion of nil into Hash')
+        end
+
+        it 'goes through an overridden indifferent_update' do
+          klass.class_eval do
+            def indifferent_update(other_hash)
+              super(other_hash.merge(updated: true))
+            end
+          end
+
+          expect(indifferent_hash.public_send(method, age: 37)['updated']).to be(true)
+        end
+
+        it 'leaves the other keys alone' do
+          owner = indifferent_hash['owner']
+          expect(indifferent_hash).not_to receive(:convert!)
+
+          expect(indifferent_hash.public_send(method, age: 37)['owner']).to equal(owner)
+        end
+      end
+    end
+
+    it 'merges in place' do
+      expect(indifferent_hash.merge!(age: 37)).to equal(indifferent_hash)
+      expect(indifferent_hash['age']).to eq(37)
+    end
+
+    it 'merges into a copy' do
+      merged = indifferent_hash.merge(age: 37)
+
+      expect(merged).not_to equal(indifferent_hash)
+      expect(indifferent_hash['age']).to eq(36)
+    end
+  end
+
   describe '.inject' do
     it 'injects indifferent access into a duplicate of the hash, leaving the original untouched' do
       hash = { cat: 'meow' }
@@ -266,6 +378,18 @@ describe Hashie::Extensions::IndifferentAccess do
       end
     end
 
+    describe '#fetch_values' do
+      it 'indifferently finds values' do
+        h = subject.build(:foo => 'bar', 'baz' => 'qux')
+        expect(h.fetch_values('foo', :baz)).to eq %w[bar qux]
+      end
+
+      it 'calls the block for a missing key' do
+        h = subject.build(foo: 'bar')
+        expect(h.fetch_values(:foo, :baz) { 'missing' }).to eq %w[bar missing]
+      end
+    end
+
     describe '#fetch' do
       it 'works like normal fetch, but indifferent' do
         h = subject.build(foo: 'bar')
@@ -345,6 +469,61 @@ describe Hashie::Extensions::IndifferentAccess do
       it 'does not change the ancestors of the injected object class' do
         h.update(baz: { qux: 'abc' })
         expect({}).not_to respond_to(:indifferent_access?)
+      end
+
+      it 'returns the receiver for a plain hash' do
+        expect(h.update(baz: 'qux')).to equal(h)
+      end
+
+      it 'returns the receiver for a hash that has indifferent access' do
+        expect(h.update(subject.build(baz: 'qux'))).to equal(h)
+      end
+
+      it 'copies a hash that has indifferent access with the regular update' do
+        other = subject.build(baz: 'qux')
+        expect(h).to receive(:regular_update).with(other).and_call_original
+        expect(h.update(other)).to equal(h)
+        expect(h['foo']).to eq 'bar'
+        expect(h[:baz]).to eq 'qux'
+      end
+
+      it 'updates from several hashes' do
+        h.update({ baz: 'qux' }, 'foo' => 'baz')
+        expect(h[:foo]).to eq 'baz'
+        expect(h[:baz]).to eq 'qux'
+      end
+
+      it 'resolves conflicts with a block, whatever the key type' do
+        h.update({ foo: '-1' }, 'foo' => '-2') { |_key, old, new| old + new }
+        expect(h[:foo]).to eq 'bar-1-2'
+      end
+
+      it 'does not go through a merge! defined by the class' do
+        klass = Class.new(Hash) do
+          def merge!(other_hash)
+            update(other_hash)
+          end
+
+          include Hashie::Extensions::IndifferentAccess
+        end
+
+        expect(klass.new.merge!(foo: 'bar')).to eq('foo' => 'bar')
+      end
+
+      it 'resolves conflicts with a block when updating from an indifferent hash' do
+        h.update(subject.build(foo: '-1')) { |_key, old, new| old + new }
+        expect(h[:foo]).to eq 'bar-1'
+      end
+
+      it 'converts a hash that the block returns when updating from an indifferent hash' do
+        h.update(subject.build(foo: 'baz')) { |_key, _old, new| { name: new } }
+        expect(h[:foo][:name]).to eq 'baz'
+        expect(h[:foo]).to be_indifferent_access
+      end
+
+      it 'does not call the block for a key it does not have' do
+        h.update(subject.build(baz: 'qux')) { raise 'not called' }
+        expect(h[:baz]).to eq 'qux'
       end
     end
 
@@ -426,5 +605,19 @@ describe Hashie::Extensions::IndifferentAccess do
     subject { IndifferentHashWithTryConvertInitializer }
 
     it_behaves_like 'hash with indifferent access'
+  end
+
+  it 'finds a pair with assoc by either key type' do
+    hash = described_class.inject(a: 1)
+
+    expect(hash.assoc(:a)).to eq(['a', 1])
+    expect(hash.assoc('a')).to eq(['a', 1])
+  end
+
+  it 'returns nil from assoc for a missing key' do
+    hash = described_class.inject(a: 1)
+
+    expect(hash.assoc(:b)).to be_nil
+    expect(hash.assoc('b')).to be_nil
   end
 end

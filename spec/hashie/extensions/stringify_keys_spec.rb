@@ -57,6 +57,14 @@ shared_examples 'stringify_keys' do
     expect(object.keys).to eq [:abc]
     expect(copy.keys).to eq %w[abc]
   end
+
+  it 'does not alter nested hashes and arrays of the original' do
+    object.merge!(a: [{ b: 1 }], c: { d: 2 })
+    copy = invoke_stringify :stringify_keys
+    expect(copy).to eq('a' => [{ 'b' => 1 }], 'c' => { 'd' => 2 })
+    expect(object).to eq(a: [{ b: 1 }], c: { d: 2 })
+    object.values.flatten.each { |hash| expect(hash).not_to be_a(Hashie::Extensions::StringifyKeys) }
+  end
 end
 
 describe Hashie::Extensions::StringifyKeys do
@@ -71,6 +79,10 @@ describe Hashie::Extensions::StringifyKeys do
     end
   end
 
+  describe '#stringify_keys' do
+    it_behaves_like 'stringify_keys'
+  end
+
   context 'class methods' do
     subject { described_class }
 
@@ -82,6 +94,17 @@ describe Hashie::Extensions::StringifyKeys do
 
     describe '.stringify_keys!' do
       it_behaves_like 'stringify_keys!'
+
+      it 'extends a plain Hash with the module' do
+        expect(subject.stringify_keys!({})).to be_a(described_class)
+      end
+
+      it 'does not extend a Hash whose class already defines stringify_keys!' do
+        klass = Class.new(Hash) { def stringify_keys!; end }
+        hash = subject.stringify_keys!(klass[:a, 1])
+        expect(hash).not_to be_a(described_class)
+        expect(hash).to eq('a' => 1)
+      end
     end
   end
 

@@ -231,11 +231,29 @@ module Hashie
     #   end
     #   dash = klass.new(name: 'Ada', active: false)
     #   dash.replace(name: 'Grace').to_h # => { name: 'Grace', active: true }
+    #
+    # @example Raise for a missing required property and keep the old values
+    #   klass = Class.new(Hashie::Dash) do
+    #     property :name, required: true
+    #     property :age
+    #   end
+    #   dash = klass.new(name: 'Ada')
+    #   error = begin
+    #     dash.replace(age: 36)
+    #   rescue ArgumentError => e
+    #     e
+    #   end
+    #   error.message.start_with?('the property `name` is required') # => true
+    #   dash.to_h # => { name: 'Ada', age: nil }
     def replace(other_hash)
-      other_hash = self.class.defaults.merge(other_hash)
-      (keys - other_hash.keys).each { |key| delete(key) }
-      other_hash.each { |key, value| self[key] = value }
+      previous = {}.replace(self)
+      _replace_attributes(other_hash)
+      _assert_required_attributes_set!
       self
+    rescue StandardError
+      # A failed replace leaves the Dash as it was.
+      super(previous) unless frozen?
+      raise
     end
 
     # @example Include declared but unset properties in a plain hash
@@ -243,9 +261,10 @@ module Hashie
     #   klass.new.to_h # => { name: nil }
     #   klass.new.to_h.class # => Hash
     def to_h
-      defaults = self.class.properties.to_h { |prop| [prop, self.class.defaults[prop]] }
-
-      defaults.merge(self)
+      defaults = self.class.defaults
+      result = {}
+      self.class.properties.each { |prop| result[prop] = defaults[prop] }
+      result.update(self)
     end
     # @example Convert a Dash to a plain hash
     #   klass = Class.new(Hashie::Dash) { property :name }
@@ -313,6 +332,43 @@ module Hashie
       end
     end
 
+    def _replace_attributes(other_hash)
+      defaults = self.class.defaults
+      proc_defaults = defaults.select { |_, value| value.is_a?(Proc) }
+      replacement = defaults.merge(other_hash) do |property, _, value|
+        proc_defaults.delete(property)
+        value
+      end
+      proc_defaults.each_key { |property| replacement.delete(property) }
+      removed_keys = keys - replacement.keys
+      return if removed_keys.empty? && replacement.empty? && proc_defaults.empty?
+
+      _with_deferred_replace_requirements do
+        removed_keys.each { |key| delete(key) }
+        _update_attributes(replacement)
+        proc_defaults.each_pair do |property, factory|
+          next if key?(property)
+
+          self[property] = factory.arity == 1 ? factory.call(self) : factory.call
+        end
+      end
+    end
+
+    def _with_deferred_replace_requirements
+      previous_requirements_defined = defined?(@deferred_replace_requirements)
+      previous_requirements = @deferred_replace_requirements
+      @deferred_replace_requirements = true
+      yield
+    ensure
+      unless frozen?
+        if previous_requirements_defined
+          @deferred_replace_requirements = previous_requirements
+        elsif defined?(@deferred_replace_requirements)
+          remove_instance_variable(:@deferred_replace_requirements)
+        end
+      end
+    end
+
     def _assert_property_exists!(property)
       _fail_no_property_error!(property) unless self.class.property?(property)
     end
@@ -328,11 +384,13 @@ module Hashie
     end
 
     def _assert_property_required!(property, value)
-      _fail_property_required_error!(property) if value.nil? && _required?(property)
+      return unless value.nil? && !@deferred_replace_requirements
+
+      _fail_property_required_error!(property) if _required?(property)
     end
 
     def _fail_property_required_error!(property)
-      message = self.class.required_properties[property][:message]
+      message = _required_options(property)[:message]
       raise ArgumentError,
             "the property `#{property}` " + message
     end
@@ -345,12 +403,18 @@ module Hashie
     def _required?(property)
       return false unless self.class.required?(property)
 
-      condition = self.class.required_properties[property][:condition]
+      condition = _required_options(property)[:condition]
       case condition
       when Proc   then !!instance_exec(&condition)
       when Symbol then !!(self.class.property?(condition) ? self[condition] : send(condition))
       else             !!condition
       end
+    end
+
+    # IndifferentAccess passes a String for a property declared with a Symbol.
+    def _required_options(property)
+      required = self.class.required_properties
+      required.fetch(property) { required.find { |key, _| key.to_s == property.to_s }.last }
     end
 
     def _deep_transform_keys_in_object(object, &block)

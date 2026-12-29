@@ -72,6 +72,10 @@ module Hashie
 
     ALLOWED_SUFFIXES = %w[? ! = _].freeze
 
+    # A character longer than one byte can end in the byte of `_` without being a suffix.
+    SUFFIXES_BY_BYTE = ALLOWED_SUFFIXES.to_h { |suffix| [suffix.ord, suffix] }.freeze
+    private_constant :SUFFIXES_BY_BYTE
+
     # Loads YAML without evaluating ERB. Pass YamlErbParser explicitly to
     # evaluate templates from trusted files.
     #
@@ -218,6 +222,14 @@ module Hashie
     #   mash.user.name # => 'Ada'
     alias []= custom_writer
 
+    # @example Store a symbol key like an assignment does
+    #   mash = Hashie::Mash.new
+    #   mash.store(:user, { name: 'Ada' })
+    #   mash.user.name # => 'Ada'
+    def store(key, value)
+      self[key] = value
+    end
+
     # This is the bang method reader, it will return a new Mash
     # if there isn't a value already assigned to the key requested.
     #
@@ -269,6 +281,18 @@ module Hashie
       super(*keys.map { |key| convert_key(key) })
     end
 
+    # @example Fetch multiple keys using either key form
+    #   Hashie::Mash.new(name: 'Ada', age: 36).fetch_values(:name, 'age') # => ['Ada', 36]
+    def fetch_values(*keys, &blk)
+      super(*keys.map { |key| convert_key(key) }, &blk)
+    end
+
+    # @example Look up a pair using either key form
+    #   Hashie::Mash.new(name: 'Ada').assoc(:name) # => ['name', 'Ada']
+    def assoc(key)
+      super(convert_key(key))
+    end
+
     # Returns a new instance of the class it was called on, using its keys as
     # values, and its values as keys. The new values and keys will always be
     # strings.
@@ -289,6 +313,8 @@ module Hashie
     #   mash.reject { |key, _value| key == 'age' }.to_hash # => { 'name' => 'Ada' }
     #   mash.age # => 36
     def reject(&blk)
+      return to_enum(:reject) { size } unless blk
+
       self.class.new(super)
     end
 
@@ -300,7 +326,16 @@ module Hashie
     #   selected.name # => 'Ada'
     #   selected.key?(:age) # => false
     def select(&blk)
+      return to_enum(:select) { size } unless blk
+
       self.class.new(super)
+    end
+
+    # @example Filter entries like select does
+    #   filtered = Hashie::Mash.new(name: 'Ada', age: 36).filter { |key, _value| key == 'name' }
+    #   filtered.name # => 'Ada'
+    def filter(&blk)
+      select(&blk)
     end
 
     # @example Make a shallow copy using the original Hash duplication
@@ -470,7 +505,7 @@ module Hashie
     #   mash.respond_to?(:name) # => true
     #   mash.respond_to?(:missing) # => false
     #   mash.respond_to?(:missing!) # => true
-    def respond_to_missing?(method_name, *args)
+    def respond_to_missing?(method_name, include_private = false)
       return true if key?(method_name)
 
       suffix = _method_suffix(method_name)
@@ -481,11 +516,17 @@ module Hashie
       end
     end
 
+    # @deprecated Hashie doesn't call it, and it will be removed in 7.0.0.
+    #   To check for a key, chop the suffix and call {#key?}.
     # @example Recognize suffix methods for existing keys
     #   mash = Hashie::Mash.new(name: 'Ada')
     #   mash.prefix_method?(:name?) # => true
     #   mash.prefix_method?(:missing?) # => false
     def prefix_method?(method_name)
+      Hashie.logger.warn(
+        "#{self.class}#prefix_method? is deprecated and will be removed in Hashie 7.0.0. " \
+        'Chop the suffix and call #key? instead.'
+      )
       method_name = method_name.to_s
       method_name.end_with?(*ALLOWED_SUFFIXES) && key?(method_name.chop)
     end
@@ -545,6 +586,8 @@ module Hashie
     #   transformed.visits # => 6
     #   transformed.class # => Hashie::Mash
     def transform_values(&blk)
+      return to_enum(:transform_values) { size } unless blk
+
       self.class.new(super)
     end
 
@@ -569,6 +612,8 @@ module Hashie
     #   transformed['NAME'] # => 'Ada'
     #   transformed.class # => Hashie::Mash
     def transform_keys(&blk)
+      return to_enum(:transform_keys) { size } unless blk
+
       self.class.new(super)
     end
 
@@ -584,17 +629,19 @@ module Hashie
     private
 
     def _method_name_and_suffix(method_name)
-      method_name = method_name.to_s
-      if method_name.end_with?(*ALLOWED_SUFFIXES)
-        [method_name[0..-2], method_name[-1]]
+      name = method_name.is_a?(Symbol) ? method_name.name : method_name.to_s
+      suffix = SUFFIXES_BY_BYTE[name.getbyte(-1)]
+      if suffix && (name.ascii_only? || name.end_with?(suffix))
+        [name[0..-2], suffix]
       else
-        [method_name, nil]
+        [method_name.is_a?(Symbol) ? method_name.to_s : name, nil]
       end
     end
 
     def _method_suffix(method_name)
-      method_name = method_name.to_s
-      method_name[-1] if method_name.end_with?(*ALLOWED_SUFFIXES)
+      method_name = method_name.is_a?(Symbol) ? method_name.name : method_name.to_s
+      suffix = SUFFIXES_BY_BYTE[method_name.getbyte(-1)]
+      suffix if suffix && (method_name.ascii_only? || method_name.end_with?(suffix))
     end
 
     protected
@@ -623,6 +670,11 @@ module Hashie
       else
         val
       end
+    # A container that contains itself would be converted forever. Rescuing
+    # the overflow keeps the common path free of any per-container tracking.
+    # The innermost frame raises, so the backtrace is trimmed to stay readable.
+    rescue *STACK_OVERFLOW_ERRORS => e
+      raise ArgumentError, "stack level too deep converting `#{val.class}`, which may contain itself", Array(e.backtrace).last(20)
     end
 
     private
@@ -644,7 +696,7 @@ module Hashie
       return false unless method_key.is_a?(String) || method_key.is_a?(Symbol)
       return false unless respond_to?(method_key)
 
-      _, suffix = _method_name_and_suffix(method_key)
+      suffix = _method_suffix(method_key)
 
       (!suffix || suffix == '=') &&
         !self.class.disable_warnings?(method_key) &&

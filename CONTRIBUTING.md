@@ -41,6 +41,17 @@ bundle exec rake
 
 CI reports code coverage to Coveralls. Coverage excludes `spec/` and `script/`; their tests and executable examples still run.
 
+#### Benchmark
+
+The benchmarks in [benchmarks](benchmarks) guard each pull request that changes `lib`: the Perf workflow runs them with [Duel](https://github.com/sferik/duel-ruby), once each with the interpreter, YJIT and ZJIT, on the pull request and on the branch it targets, side by side, and fails a pull request that makes them slower or allocate more. A scenario on a hot path, which a change to Hashie could slow down, goes there, in a `benchmarks/*_benchmark.rb` file; an extension gets its own scenarios next to the plain `Mash` ones. To run them, on Ruby 3.4 or later:
+
+```
+BUNDLE_GEMFILE=gemfiles/duel.gemfile bundle install
+BUNDLE_GEMFILE=gemfiles/duel.gemfile bundle exec duel
+```
+
+`duel --base v6.0.0` compares the working tree with another ref, `--filter PermissiveRespondTo` selects scenarios, and `--json PATH` exports per-iteration results. Duel computes ratios between refs for the same scenario, not between extension and plain `Mash` scenarios; the old within-ref comparison tables and byte-memory report are not preserved.
+
 #### Write Tests
 
 Try to write a test that reproduces the problem you're trying to fix or describes a feature that you want to build. Add to [spec/hashie](spec/hashie).
@@ -98,7 +109,17 @@ The runner executes Ruby without rewriting output comments into assertions. Exam
 
 #### Update Changelog
 
-Add a line to [CHANGELOG](CHANGELOG.md) under *Unreleased*. Make it look like every other line, including your name and link to your Github account.
+Add a line to [CHANGELOG](CHANGELOG.md) under *Unreleased*. Make it look like every other line, including the pull request number, your name and link to your Github account.
+
+```
+* [#123](https://github.com/hashie/hashie/pull/123): Reticulated splines - [@contributor](https://github.com/contributor).
+```
+
+Include the pull request number in your first commit. Issues and pull requests share one sequence of numbers, so your pull request gets the next number after the newest issue or pull request. Find the newest number on the [issues page](https://github.com/hashie/hashie/issues?q=sort%3Acreated-desc), or with `gh`, and add one.
+
+```
+gh api 'repos/hashie/hashie/issues?state=all&per_page=1' --jq '.[0].number'
+```
 
 There are several categorizations of changes that you can choose from. Add your line to the appropriate section, following these conventions:
 
@@ -146,15 +167,9 @@ git rebase upstream/master
 git push origin my-feature-branch -f
 ```
 
-#### Update CHANGELOG Again
+#### Check the Pull Request Number
 
-Update the [CHANGELOG](CHANGELOG.md) with the pull request number. A typical entry looks as follows.
-
-```
-* [#123](https://github.com/hashie/hashie/pull/123): Reticulated splines - [@contributor](https://github.com/contributor).
-```
-
-Amend your previous commit and force push the changes.
+Someone else may open an issue or a pull request before you do, so check that the number in your [CHANGELOG](CHANGELOG.md) line matches your pull request. If it doesn't, correct both the label and the URL. Amend your previous commit and force push the changes, instead of adding a commit.
 
 ```
 git commit --amend

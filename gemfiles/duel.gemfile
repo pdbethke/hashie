@@ -1,0 +1,6 @@
+# frozen_string_literal: true
+
+eval_gemfile '../Gemfile'
+
+gem 'duel', '0.5.0'
+gem 'stackprof', platforms: :mri

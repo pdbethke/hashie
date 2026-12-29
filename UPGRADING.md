@@ -1,6 +1,68 @@
 Upgrading Hashie
 ================
 
+### Upgrading to 6.1.1
+
+#### Dash#replace checks required properties
+
+`Hashie::Dash#replace` now raises `ArgumentError` when the result lacks a required property. Before, it removed the property without an error. A required property that has a default is restored, so it is not missing. When `replace` raises, the `Dash` keeps the values it had.
+
+```ruby
+class Person < Hashie::Dash
+  property :name, required: true
+  property :email
+end
+
+person = Person.new(name: 'Ada')
+person.replace(email: 'ada@example.org') # => ArgumentError: the property `name` is required for `Person`
+person.replace(name: 'Ada', email: 'ada@example.org')
+```
+
+Pass every required property to `replace`. The same applies to a `Dash` that includes `IndifferentAccess` or `Coercion`. With either extension, `replace` now also restores defaults, as a plain `Dash` does.
+
+See [#705](https://github.com/hashie/hashie/pull/705) for more information.
+
+#### stringify_keys and symbolize_keys copy nested hashes and arrays
+
+`stringify_keys` and `symbolize_keys` no longer change the hashes and arrays nested in the receiver. Before, only the top level was copied, and the nested hashes of the receiver were converted too.
+
+```ruby
+hash = { a: { b: 1 } }
+Hashie.stringify_keys(hash) # => { 'a' => { 'b' => 1 } }
+hash # => { a: { b: 1 } }
+```
+
+Use the result, or call `stringify_keys!` or `symbolize_keys!` to convert the receiver in place.
+
+A nested hash that was extended with a module, such as `Hashie::Extensions::MethodReader`, loses that module in the result, because `dup` does not copy it. Extend it again in the result, or use a `Hash` subclass that includes the module.
+
+See [#722](https://github.com/hashie/hashie/pull/722) for more information.
+
+### Upgrading to 6.1.0
+
+#### Mash#prefix_method? is deprecated
+
+`Hashie::Mash#prefix_method?` now logs a deprecation warning, and it will be removed in 7.0.0. Hashie hasn't called it since 3.0.0. To check whether a name such as `name?` refers to a key, chop its suffix and call `key?`:
+
+```ruby
+mash = Hashie::Mash.new(name: 'Ada')
+mash.key?('name?'.chop) # => true
+```
+
+See [#673](https://github.com/hashie/hashie/pull/673) for more information.
+
+#### A DeepLocate comparator must not change the searched collections
+
+`Hashie::Extensions::DeepLocate` and `DeepFind` now search each Hash and Array in place, not a copy. A comparator that adds or removes elements of a collection that is searched can raise an error, skip elements or visit the new elements. The result of such a search is not defined, as with `each` in Ruby. To change a collection, change the containers that `deep_locate` returns after the search.
+
+See [#677](https://github.com/hashie/hashie/pull/677) for more information.
+
+#### DeepLocate does not search streams
+
+`Hashie::Extensions::DeepLocate` and `DeepFind` no longer enumerate a stream. A stream is an Enumerable that responds to `pos` and `rewind`, such as a `File`, a `StringIO`, a `Dir` or a `CSV`. Before, a search read each stream to its end and called the comparator with each line. Now the comparator receives the stream as a value only, and its read position does not change. To search the lines of a stream, pass them as an Array, such as `file.readlines`.
+
+See [#678](https://github.com/hashie/hashie/pull/678) for more information.
+
 ### Upgrading to 6.0.0
 
 #### YAML loading no longer evaluates ERB by default

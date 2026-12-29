@@ -6,6 +6,9 @@ pkg
 *.gem
 *.log
 .bundle
+vendor/bundle/
 .rvmrc
 Gemfile.lock
 log/
+gemfiles/*.lock
+tmp/

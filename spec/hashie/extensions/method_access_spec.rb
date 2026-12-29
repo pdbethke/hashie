@@ -145,6 +145,34 @@ describe Hashie::Extensions::MethodAccess do
   end
 end
 
+describe Hashie::Extensions::MethodAccess, '#method_missing' do
+  subject { klass.new }
+
+  let(:klass) { Class.new(Hash) { include Hashie::Extensions::MethodAccess } }
+
+  it 'raises NoMethodError with the name of the missing method' do
+    expect { subject.missing }.to raise_error(NoMethodError) { |error| expect(error.name).to eq(:missing) }
+    expect { subject.missing(1, 2) }.to raise_error(NoMethodError) { |error| expect(error.name).to eq(:missing) }
+  end
+
+  it 'writes a key that ends with an equals sign' do
+    subject.public_send(:'name==', 'Ada')
+
+    expect(subject).to eq('name=' => 'Ada')
+  end
+
+  it 'takes a String for the method name' do
+    subject['name'] = 'Ada'
+
+    expect(subject.respond_to?('name')).to be true
+    expect(subject.respond_to?('name?')).to be true
+    expect(subject.respond_to?('name=')).to be true
+    expect(subject.method_missing('name')).to eq('Ada')
+    expect(subject.method_missing('name?')).to be true
+    expect(subject.method_missing('age=', 37)).to eq(37)
+  end
+end
+
 describe Hashie::Extensions::MethodOverridingWriter do
   class OverridingHash < Hash
     include Hashie::Extensions::MethodOverridingWriter
@@ -338,6 +366,64 @@ describe Hashie::Extensions::MethodOverridingInitializer do
 
     it 'aliases the method with two leading underscores' do
       expect(subject.__zip).to eq [[%w[zip a-dee-doo-dah]]]
+    end
+  end
+
+  context 'when a key replaces a method that the checks use' do
+    subject { OverridingHash.new('methods' => 1, 'class' => 2, 'singleton_methods' => 3, 'zip' => 4) }
+
+    it 'overrides each method' do
+      expect(subject.methods).to eq 1
+      expect(subject.class).to eq 2
+      expect(subject.singleton_methods).to eq 3
+      expect(subject.zip).to eq 4
+    end
+
+    it 'aliases the keys that follow' do
+      expect(subject.__zip).to eq [[['methods', 1]], [['class', 2]], [['singleton_methods', 3]], [['zip', 4]]]
+    end
+  end
+
+  context 'when the key is a protected method' do
+    subject { klass.new('guarded' => 'stored') }
+
+    let(:klass) do
+      Class.new(Hash) do
+        include Hashie::Extensions::MethodOverridingInitializer
+
+        protected
+
+        def guarded
+          'original'
+        end
+      end
+    end
+
+    it 'overrides the original method' do
+      expect(subject.guarded).to eq 'stored'
+    end
+  end
+
+  context 'when the key is a method of a module that extends the object' do
+    subject { OverridingHash.new.extend(Module.new { def extended = 'original' }) }
+
+    before { subject.extend(Hashie::Extensions::MethodOverridingWriter) }
+
+    it 'overrides the method once and keeps the alias' do
+      subject.extended = 'first'
+      subject.extended = 'second'
+
+      expect(subject.extended).to eq 'second'
+      expect(subject.__extended).to eq 'original'
+    end
+  end
+
+  context 'when the key is not a method' do
+    subject { OverridingHash.new('' => 1, 'two words' => 2, "\xff" => 3) }
+
+    it 'stores the key without a singleton method' do
+      expect(subject).to eq('' => 1, 'two words' => 2, "\xff" => 3)
+      expect(subject.singleton_methods).to be_empty
     end
   end
 end

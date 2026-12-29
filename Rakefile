@@ -6,6 +6,11 @@ Bundler.setup
 
 Bundler::GemHelper.install_tasks
 
+if RUBY_ENGINE == 'ruby' && Gem::Version.new(RUBY_VERSION) >= Gem::Version.new('3.3')
+  require_relative 'script/release_preparation'
+  HashieReleasePreparation.workflow.install_tasks
+end
+
 require 'rspec/core/rake_task'
 RSpec::Core::RakeTask.new do |spec|
   spec.pattern = 'spec/**/*_spec.rb'

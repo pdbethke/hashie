@@ -5,9 +5,8 @@ source 'http://rubygems.org'
 gemspec
 
 group :development do
-  gem 'benchmark-ips'
-  gem 'benchmark-memory'
   gem 'bundler'
+  gem 'commonmarker', '~> 2.10', require: false if RUBY_ENGINE == 'ruby' && Gem::Version.new(RUBY_VERSION) >= Gem::Version.new('3.3')
   gem 'guard', '~> 2.6.1'
   gem 'guard-rspec', '~> 4.3.1', require: false
   gem 'guard-yield', '~> 0.1.0', require: false
@@ -18,6 +17,7 @@ group :development do
   gem 'rubocop-rake'
   gem 'rubocop-rspec'
   gem 'rubocop-spellcheck', '~> 0.2', require: false if RUBY_ENGINE == 'ruby' && Gem::Version.new(RUBY_VERSION) >= Gem::Version.new('3.2')
+  gem 'ruby-gem-release', '0.11.0', require: false if RUBY_ENGINE == 'ruby' && Gem::Version.new(RUBY_VERSION) >= Gem::Version.new('3.3')
   gem 'yard', '~> 0.9.45', require: false
 end
 

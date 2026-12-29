@@ -586,6 +586,34 @@ describe Hashie::Mash do
     end
   end
 
+  describe 'method suffixes on names with characters longer than one byte' do
+    subject(:mash) { described_class.new("\u540d" => 'open', "\u524d?" => 'key') }
+
+    # JRuby 10.1 raises `EncodingError` turning such a name ending in a
+    # suffix into a Symbol, before the Mash is called.
+    it 'reads, asks about and writes such keys as methods', if: RUBY_ENGINE == 'ruby' do
+      expect(mash.public_send("\u540d")).to eq('open')
+      expect(mash.public_send("\u540d?")).to be(true)
+      mash.public_send("\u540d=", 'closed')
+      expect(mash["\u540d"]).to eq('closed')
+      expect(mash.public_send("\u524d!")).to be_a(described_class)
+      expect(mash.respond_to?("\u524d_")).to be(true)
+    end
+
+    it 'reads a key ending in a suffix with brackets' do
+      expect(mash["\u524d?"]).to eq('key')
+    end
+
+    it 'does not read a suffix from the last byte of a character' do
+      name = "\u5f97\u70b9".encode('Windows-31J')
+      mash = described_class.new("\u5f97".encode('Windows-31J') => 'key')
+
+      expect(name.bytes.last).to eq('_'.ord)
+      expect(mash.respond_to?(name)).to be(false)
+      expect(mash.public_send(name)).to be_nil
+    end
+  end
+
   describe '#respond_to?' do
     subject do
       described_class.new(abc: 'def')
@@ -668,6 +696,11 @@ describe Hashie::Mash do
     it 'is false for an unset key with an allowed suffix' do
       expect(subject.send(:prefix_method?, 'xyz?')).to be false
     end
+
+    it 'warns that it is deprecated' do
+      subject.prefix_method?('abc?')
+      expect(logger_output).to include('Hashie::Mash#prefix_method? is deprecated and will be removed in Hashie 7.0.0.')
+    end
   end
 
   describe '#extractable_options?' do
@@ -688,6 +721,30 @@ describe Hashie::Mash do
       expect(converted.a).to be_a(described_class)
       expect(converted.a.b).to eq 1
       expect(converted.a.c.d).to eq 23
+    end
+
+    it 'raises an ArgumentError for a hash that contains itself' do
+      hash = { 'name' => 'Ada' }
+      hash['self'] = hash
+      expect { described_class.new(hash) }.to raise_error(ArgumentError, 'stack level too deep converting `Hash`, which may contain itself')
+    end
+
+    it 'raises an ArgumentError for an array that contains itself' do
+      array = [1]
+      array << array
+      expect { described_class.new(list: array) }.to raise_error(ArgumentError, 'stack level too deep converting `Array`, which may contain itself')
+    end
+
+    it 'keeps the backtrace of the cycle error short' do
+      hash = {}
+      hash['self'] = hash
+      expect { described_class.new(hash) }.to raise_error(ArgumentError) { |error| expect(error.backtrace.size).to be <= 20 }
+    end
+
+    it 'converts a hash referenced more than once without a cycle' do
+      shared = { 'name' => 'Ada' }
+      converted = described_class.new(author: shared, editor: shared, list: [shared])
+      expect([converted.author.name, converted.editor.name, converted.list.first.name]).to eq %w[Ada Ada Ada]
     end
 
     it 'converts hashes in arrays into Hashie::Mashes' do
@@ -820,6 +877,12 @@ describe Hashie::Mash do
       copy_with_new = allocations.call(&build)
       expect(allocations.call(&copy)).to be <= copy_with_new
     end
+
+    it 'raises an ArgumentError for a mash that contains itself' do
+      mash = described_class.new
+      mash.custom_writer(:self, mash, false)
+      expect { mash.dup }.to raise_error(ArgumentError, 'stack level too deep converting `Hashie::Mash`, which may contain itself')
+    end
   end
 
   describe 'symbol keys' do
@@ -844,6 +907,17 @@ describe Hashie::Mash do
       end
       allocations.call { mash[:abc] } # warm up
       expect(allocations.call { 100.times { mash[:abc] } }).to eq(0)
+    end
+
+    it 'are written as new keys without allocating', if: RUBY_ENGINE == 'ruby' do
+      allocations = lambda do |mash|
+        before = GC.stat(:total_allocated_objects)
+        mash[:new_key] = 1
+        GC.stat(:total_allocated_objects) - before
+      end
+      allocations.call(described_class.new) # warm up
+      mashes = Array.new(10) { described_class.new }
+      expect(mashes.sum { |mash| allocations.call(mash) }).to be < mashes.size
     end
   end
 
@@ -923,6 +997,18 @@ describe Hashie::Mash do
       hash = described_class[:a => 'hey', 123 => { 345 => 'hey' }]
       hash.stringify_keys!
       expect(hash).to eq Hashie::Hash['a' => 'hey', '123' => { '345' => 'hey' }]
+    end
+  end
+
+  describe '#fetch_values' do
+    let(:mash) { described_class.new('key_one' => 1, :key_two => 2) }
+
+    it 'accepts both string and symbol as key' do
+      expect(mash.fetch_values(:key_one, 'key_two')).to eq([1, 2])
+    end
+
+    it 'calls the block for a missing key' do
+      expect(mash.fetch_values(:key_one, :key_three) { |key| "no #{key}" }).to eq([1, 'no key_three'])
     end
   end
 
@@ -1047,6 +1133,12 @@ describe Hashie::Mash do
         expect do
           described_class.load('spec/fixtures/yaml_with_aliases.yml', aliases: false)
         end.to raise_error(Psych::BadAlias, /Alias parsing was not enabled|base_accounts/)
+      end
+
+      it 'raises an ArgumentError for an alias that refers to itself' do
+        expect do
+          described_class.load('spec/fixtures/yaml_with_recursive_aliases.yml')
+        end.to raise_error(ArgumentError, 'stack level too deep converting `Hash`, which may contain itself')
       end
     end
 
@@ -1194,6 +1286,12 @@ describe Hashie::Mash do
         expect(sub_mash.reject { |_key, value| value.is_a?(Integer) }).to be_a(subclass)
       end
     end
+
+    it 'returns an enumerator without a block' do
+      enumerator = mash.reject
+      expect(enumerator.size).to eq(2)
+      expect(enumerator.with_index { |_, index| index.zero? }).to be_a(described_class).and eq('b' => 4)
+    end
   end
 
   describe '#select' do
@@ -1228,6 +1326,47 @@ describe Hashie::Mash do
       call_two = described_class.quiet
       expect(described_class.instance_variable_get('@memoized_classes').count).to eq(1)
       expect(call_one).to eq(call_two)
+    end
+  end
+
+  describe '#filter' do
+    subject(:mash) { described_class.new(a: 'apple', b: 4) }
+
+    it 'returns a Hashie::Mash like #select' do
+      filtered = mash.filter { |_k, v| v.is_a? String }
+      expect(filtered).to be_a(described_class)
+      expect(filtered.a).to eq('apple')
+      expect(filtered.b?).to be(false)
+    end
+
+    it 'returns an enumerator without a block' do
+      enumerator = mash.filter
+      expect(enumerator.size).to eq(2)
+      expect(enumerator.with_index { |_, index| index.zero? }).to eq(described_class.new(a: 'apple'))
+    end
+
+    it 'uses the select of a subclass' do
+      subclass = Class.new(described_class) do
+        def select
+          super.merge(selected: true)
+        end
+      end
+
+      expect(subclass.new(a: 1).filter { true }).to eq('a' => 1, 'selected' => true)
+    end
+  end
+
+  describe '#store' do
+    subject(:mash) { described_class.new }
+
+    it 'converts the key and the value like #[]=' do
+      mash.store(:user, { name: 'Ada' })
+      expect(mash.keys).to eq(['user'])
+      expect(mash.user.name).to eq('Ada')
+    end
+
+    it 'returns the value' do
+      expect(mash.store(:a, 1)).to eq(1)
     end
   end
 
@@ -1267,6 +1406,12 @@ describe Hashie::Mash do
       it 'creates an instance of subclass' do
         expect(sub_mash).to be_a(subclass)
       end
+    end
+
+    it 'returns an enumerator without a block' do
+      enumerator = mash.transform_values
+      expect(enumerator.size).to eq(1)
+      expect(enumerator.with_index(1) { |value, index| value + index }).to be_a(described_class).and eq('a' => 2)
     end
 
     describe '#compact' do
@@ -1333,6 +1478,12 @@ describe Hashie::Mash do
       it 'creates an instance of subclass' do
         expect(sub_mash.transform_keys { |k| k + k }).to be_a(subclass)
       end
+    end
+
+    it 'returns an enumerator without a block' do
+      enumerator = mash.transform_keys
+      expect(enumerator.size).to eq(2)
+      expect(enumerator.with_index { |key, index| "#{key}#{index}" }).to be_a(described_class).and eq('a0' => 1, 'b1' => 2)
     end
   end
 
@@ -1404,5 +1555,27 @@ describe Hashie::Mash do
         end
       end
     end
+  end
+
+  it 'finds a pair with assoc by either key type' do
+    mash = described_class.new(a: 1)
+
+    expect(mash.assoc(:a)).to eq(['a', 1])
+    expect(mash.assoc('a')).to eq(['a', 1])
+  end
+
+  it 'returns nil from assoc for a missing key' do
+    mash = described_class.new(a: 1)
+
+    expect(mash.assoc(:b)).to be_nil
+    expect(mash.assoc('b')).to be_nil
+  end
+
+  it 'returns the original key from assoc with KeepOriginalKeys' do
+    klass = Class.new(described_class) { include Hashie::Extensions::Mash::KeepOriginalKeys }
+    mash = klass.new(a: 1)
+
+    expect(mash.assoc(:a)).to eq([:a, 1])
+    expect(mash.assoc('a')).to eq([:a, 1])
   end
 end

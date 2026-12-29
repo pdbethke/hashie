@@ -14,7 +14,9 @@ acyclic
 ada
 aflansburg
 aiden
+akzarma
 aliasesnotenabled
+amalsaidov
 amysutedja
 anakinj
 antti
@@ -38,6 +40,7 @@ autoloaded
 autoloads
 autosave
 axfcampos
+backtrace
 backticks
 deepmergediagram
 badalias
@@ -77,6 +80,7 @@ chainerror
 changelog
 cheung
 classmethods
+cleoanka
 codeclimate
 coercable
 coercible
@@ -86,6 +90,7 @@ comparator
 config
 configs
 corge
+cpu
 craiglittle
 cromulus
 csv
@@ -108,6 +113,7 @@ defineaccessors
 defsprite
 delegator
 delorean
+dependabot
 derp
 deserialize
 destructure
@@ -157,6 +163,7 @@ galathius
 gardenofwine
 garnier
 gattaca
+gbk
 gemfile
 gemfiles
 gemspec
@@ -170,9 +177,11 @@ gnomex
 googlers
 gregory
 gte
+handcraftedbygod
 hashie
 hashie's
 hashieintegrationtest
+hashiereleasepreparation
 hashwithindifferentaccess
 html
 httpserver
@@ -183,6 +192,7 @@ includable
 incompletedocumentationexample
 indifferentaccess
 ing
+init
 initializations
 initializer
 initializers
@@ -216,9 +226,11 @@ laertispappas
 lastname
 lcov
 lexically
+lifecycle
 linter
 lnestor
 maeve
+magynhard
 markiz
 marshall
 martinstreicher
@@ -273,6 +285,7 @@ num
 numinit
 nyc
 oauth
+ofri
 ohrite
 omniauth
 onk
@@ -286,6 +299,8 @@ parsers
 pascalcase
 pathname
 pboling
+peretz
+perf
 permissivemash
 permissiverespondto
 persistable
@@ -324,6 +339,7 @@ rubinius
 rubocop
 rubydoc
 rubygem
+rubygemrelease
 rubygems
 rubyist
 rubyists
@@ -334,13 +350,16 @@ sampokuokkanen
 sazor
 schnittchen
 semipublic
+sferik
 sfo
+SHAs
 simpledelegator
 skycrawl
 sleverbor
 someothervalue
 somevalue
 srp
+stackprof
 stateful
 stdlib
 stdout
@@ -371,6 +390,7 @@ testapp
 th
 thedavemarshall
 there're
+thomasklemm
 thoughtleby
 tmp
 toc
@@ -390,6 +410,7 @@ updatedat
 uri
 validator
 validators
+vikashagarwal
 vmarutha
 wahoo
 wapcaplet
@@ -403,6 +424,9 @@ yaml's
 yamlerbparser
 yamlparser
 yardopts
+yjit
 yml
 zipcode
+zykis
+zjit
 zloy

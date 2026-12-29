@@ -39,7 +39,10 @@ module Hashie
           alias_method :regular_writer, :[]= unless method_defined?(:regular_writer)
           alias_method :[]=, :indifferent_writer
           alias_method :store, :indifferent_writer
-          %w[default update replace fetch delete key? values_at].each do |m|
+          alias_method :regular_update, :update unless method_defined?(:regular_update)
+          # Bound to this module's merge!, since base may define its own.
+          define_method(:update, IndifferentAccess.instance_method(:merge!))
+          %w[default replace fetch delete key? values_at].each do |m|
             alias_method "regular_#{m}", m unless method_defined?("regular_#{m}")
             alias_method m, "indifferent_#{m}"
           end
@@ -139,12 +142,24 @@ module Hashie
       #   hash = Hashie::Extensions::IndifferentAccess.inject({})
       #   hash.indifferent_update(user: { name: 'Ada' })
       #   hash['user']['name'] # => 'Ada'
-      def indifferent_update(other_hash)
-        return regular_update(other_hash) if _hash_with_indifference?(other_hash)
-
-        other_hash.each_pair do |k, v|
-          self[k] = v
+      #
+      # @example Resolve conflicts with a block, whatever the key type
+      #   hash = Hashie::Extensions::IndifferentAccess.inject({ age: 36 })
+      #   hash.indifferent_update(age: 1) { |_key, old, new| old + new }
+      #   hash['age'] # => 37
+      def indifferent_update(other_hash, &block)
+        # Hash#update converts the argument, or raises Ruby's own error.
+        other_hash = {}.update(other_hash) unless other_hash.is_a?(::Hash)
+        if block
+          # The block may return a hash that needs converting.
+          _indifferent_update_with_block(other_hash, &block)
+        elsif _hash_with_indifference?(other_hash) && !is_a?(Hashie::Dash)
+          # A Dash checks each write in []=, which Hash#update does not call.
+          regular_update(other_hash)
+        else
+          other_hash.each_pair { |key, value| self[key] = value }
         end
+        self
       end
 
       # @example Store a symbol key as a string
@@ -186,6 +201,20 @@ module Hashie
         indices.map { |i| self[i] }
       end
 
+      # @example Fetch multiple values using mixed key types
+      #   hash = Hashie::Extensions::IndifferentAccess.inject({ name: 'Ada', age: 42 })
+      #   hash.fetch_values(:name, 'age') # => ['Ada', 42]
+      def fetch_values(*keys, &block)
+        super(*keys.map { |key| convert_key(key) }, &block)
+      end
+
+      # @example Look up a pair using either key type
+      #   hash = Hashie::Extensions::IndifferentAccess.inject({ name: 'Ada' })
+      #   hash.assoc(:name) # => ['name', 'Ada']
+      def assoc(key)
+        super(convert_key(key))
+      end
+
       # @example Identify an indifferent hash
       #   hash = Hashie::Extensions::IndifferentAccess.inject({})
       #   hash.indifferent_access? # => true
@@ -198,6 +227,9 @@ module Hashie
       #   hash.indifferent_replace(name: 'Ada')
       #   hash # => { 'name' => 'Ada' }
       def indifferent_replace(other_hash)
+        # A Dash restores its defaults and checks its required properties in replace.
+        return regular_replace(other_hash) if is_a?(Hashie::Dash)
+
         (keys - other_hash.keys).each { |key| delete(key) }
         other_hash.each { |key, value| self[key] = value }
         self
@@ -209,11 +241,12 @@ module Hashie
       #   merged[:age] # => 42
       #   merged.indifferent_access? # => true
       #   hash.key?(:age) # => false
-      def merge(*args)
-        result = super
-        return IndifferentAccess.inject!(result) if _hash_lacking_indifference?(result)
-
-        result.convert!
+      #
+      # JRuby loses the arguments when they are forwarded with `...` here.
+      def merge(*args, &block) # rubocop:disable Style/ArgumentsForwarding
+        result = dup
+        IndifferentAccess.inject!(result) if _hash_lacking_indifference?(result)
+        result.merge!(*args, &block) # rubocop:disable Style/ArgumentsForwarding
       end
 
       # @example Merge and normalize in place
@@ -221,8 +254,9 @@ module Hashie
       #   hash.merge!(age: 42)
       #   hash['age'] # => 42
       #   hash.keys.sort # => ['age', 'name']
-      def merge!(*)
-        super.convert!
+      def merge!(*args, &block)
+        args.each { |hash| indifferent_update(hash, &block) }
+        self
       end
 
       # @example Export a regular hash, preserving its default
@@ -261,6 +295,14 @@ module Hashie
       end
 
       private
+
+      def _indifferent_update_with_block(other_hash)
+        other_hash.each_pair do |key, value|
+          key = convert_key(key)
+          value = yield(key, self[key], value) if regular_key?(key)
+          self[key] = value
+        end
+      end
 
       def _hash_lacking_indifference?(other)
         other.is_a?(::Hash) &&
